@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CMD_ENGINE_OFF, CMD_ENGINE_ON, CMD_GUARD_OFF, CMD_GUARD_ON
+from .const import CMD_ENGINE_OFF, CMD_ENGINE_ON, CMD_GUARD_OFF, CMD_GUARD_ON, supports
 from .coordinator import CesarCoordinator
 from .entity import CesarEntity
 
@@ -18,9 +18,15 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator: CesarCoordinator = entry.runtime_data
     entities: list[SwitchEntity] = []
-    for unit_id in (coordinator.data or {}):
-        entities.append(CesarEngineSwitch(coordinator, unit_id))
-        entities.append(CesarGuardSwitch(coordinator, unit_id))
+    for unit_id, unit in (coordinator.data or {}).items():
+        if supports(unit.available, CMD_ENGINE_ON, CMD_ENGINE_OFF):
+            entities.append(CesarEngineSwitch(coordinator, unit_id))
+        else:
+            _LOGGER.info("Unit %s has no remote engine commands", unit_id)
+        if supports(unit.available, CMD_GUARD_ON, CMD_GUARD_OFF):
+            entities.append(CesarGuardSwitch(coordinator, unit_id))
+        else:
+            _LOGGER.info("Unit %s has no guard commands", unit_id)
     async_add_entities(entities)
 
 

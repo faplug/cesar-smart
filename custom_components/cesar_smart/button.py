@@ -9,13 +9,12 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import COMMAND_BUTTONS
+from .const import COMMAND_BUTTONS, KNOWN_COMMANDS, SETTINGS_CODES, supports
 from .coordinator import CesarCoordinator
 from .entity import CesarEntity
 
 _LOGGER = logging.getLogger(__name__)
 
-HANDLED_BY_ENTITIES = {"LOCK_ON", "LOCK_OFF", "GUARD_ON", "GUARD_OFF"}
 DIAGNOSTIC_CODES = {"POSITION"}
 
 
@@ -24,13 +23,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     entities: list[ButtonEntity] = []
     for unit_id, unit in (coordinator.data or {}).items():
         entities.append(CesarRefreshButton(coordinator, unit_id))
+        handled: set[str] = set()
+        if supports(unit.available, "LOCK_ON", "LOCK_OFF"):
+            handled |= {"LOCK_ON", "LOCK_OFF"}
+        if supports(unit.available, "GUARD_ON", "GUARD_OFF"):
+            handled |= {"GUARD_ON", "GUARD_OFF"}
         for code in unit.available:
-            if code in HANDLED_BY_ENTITIES:
+            if code in handled:
                 continue
             if code in COMMAND_BUTTONS:
                 entities.append(CesarCommandButton(coordinator, unit_id, code))
+            elif code in SETTINGS_CODES:
+                continue
+            elif code in KNOWN_COMMANDS:
+                _LOGGER.debug("Command %s for %s has no button", code, unit_id)
             else:
-                _LOGGER.debug("Unmapped command %s for %s", code, unit_id)
+                _LOGGER.debug("Unknown code %s for %s", code, unit_id)
     async_add_entities(entities)
 
 

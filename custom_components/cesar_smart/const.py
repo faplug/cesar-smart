@@ -32,6 +32,65 @@ CMD_GUARD_ON = "GUARD_ON"
 CMD_GUARD_OFF = "GUARD_OFF"
 CMD_BOOT_OPEN = "BOOT_OPEN"
 
+# Коды, которые можно отправлять через unit/sendCommand.
+KNOWN_COMMANDS = frozenset(
+    {
+        CMD_ENGINE_ON,
+        CMD_ENGINE_OFF,
+        CMD_LOCK_ON,
+        CMD_LOCK_OFF,
+        CMD_GUARD_ON,
+        CMD_GUARD_OFF,
+        CMD_BOOT_OPEN,
+        "FINDME_ON",
+        "FINDME_OFF",
+        "HORN_ON",
+        "LIGHT_ON",
+        "POSITION",
+        "VALETON",
+        "VALETOFF",
+        "HEATERON",
+        "HEATEROFF",
+        "WEBASTO_ON",
+        "WEBASTO_OFF",
+        "SOS",
+        "TEMPguard",
+    }
+)
+
+# getUnitAvailableCommand возвращает не только команды, но и параметры/настройки.
+# Их нельзя отправлять как команду и не нужно превращать в кнопки.
+SETTINGS_CODES = frozenset(
+    {
+        "ADJ",
+        "AUTHORIZATION",
+        "CONFIGURATION_SET",
+        "GLASS_ACTIVATION",
+        "HANDS_FREE",
+        "HEATER_GROUPS",
+        "LABEL_POWER",
+        "REM_START_CONDITION_SET",
+        "REM_START_TIME",
+        "ROLL_CONFIG_SET",
+        "SHOCK_SET",
+        "TILT_SENSOR_SET",
+        "VALET",
+        "VALET_OUT_CONDITION",
+    }
+)
+
+
+def supports(available: list[str], *codes: str) -> bool:
+    """True, если блок объявил хотя бы одну из команд.
+
+    Пустой список означает, что API не ответил: тогда сущность создаётся,
+    чтобы не терять рабочие функции при сбое запроса.
+    """
+    if not available:
+        return True
+    return any(code in available for code in codes)
+
+
 COMMAND_BUTTONS = {
     "GUARD_ON": ("Охрана включить", "mdi:shield-lock"),
     "GUARD_OFF": ("Охрана выключить", "mdi:shield-off"),
@@ -52,3 +111,12 @@ COMMAND_BUTTONS = {
     "SOS": ("SOS", "mdi:alarm-light"),
     "TEMPguard": ("Температурная охрана", "mdi:thermometer-alert"),
 }
+
+# Названия для CLI и диагностики (включая команды, которые не стали кнопками).
+COMMAND_TITLES: dict[str, str] = {code: name for code, (name, _icon) in COMMAND_BUTTONS.items()}
+COMMAND_TITLES.update(
+    {
+        CMD_ENGINE_ON: "Дистанционный запуск двигателя",
+        CMD_ENGINE_OFF: "Остановка двигателя",
+    }
+)

@@ -41,7 +41,7 @@ https://tw-cesar-key.csat.ru/
 | GET | `unit/statuses/?unitId=<id>` | Все статусы автомобиля |
 | GET | `unit/balance?vin=<vin>&unitId=<id>` | Баланс (список объектов `balance`) |
 | GET | `unit/location?unitId=<id>` | Координаты, скорость, курс, время |
-| GET | `unit/getUnitAvailableCommand?unitId=<id>` | Доступные команды для этой машины |
+| GET | `unit/getUnitAvailableCommand?unitId=<id>` | Доступные команды и параметры блока |
 | GET | `unit/getExecutingCommands?unitId=<id>` | Команды в процессе выполнения |
 | POST | `unit/sendCommand` | Тело: `{"unitId": "...", "commandCode": "LOCK_OFF"}` |
 
@@ -65,8 +65,24 @@ https://tw-cesar-key.csat.ru/
 | `SOS` | Тревога |
 | `TEMPguard` | Температурная охрана |
 
-`getUnitAvailableCommand` — источник правды: набор команд зависит от комплектации.
-Интеграция строит кнопки только из доступных команд.
+`getUnitAvailableCommand` — источник правды: набор команд зависит от комплектации и
+прошивки блока. Интеграция строит сущности и кнопки только из объявленных команд.
+
+В списке приходят не только команды: `ADJ`, `AUTHORIZATION`, `CONFIGURATION_SET`,
+`GLASS_ACTIVATION`, `HANDS_FREE`, `HEATER_GROUPS`, `LABEL_POWER`,
+`REM_START_CONDITION_SET`, `REM_START_TIME`, `ROLL_CONFIG_SET`, `SHOCK_SET`,
+`TILT_SENSOR_SET`, `VALET`, `VALET_OUT_CONDITION` — это параметры/настройки, их нельзя
+отправлять через `sendCommand`. `unit/getUnitAvailableCommand` = «что блок умеет», а не
+«список исполняемых команд».
+
+Типичные наборы:
+
+| Блок | Объявленные команды |
+|---|---|
+| Полный (наш JAC JS3) | `REMOTE*`, `LOCK_*`, `GUARD_*`, `FINDME_*`, `HORN_ON`, `LIGHT_ON`, `POSITION`, `VALET*` |
+| Урезанный (встречался) | `REMOTE*`, `LOCK_*`, `LIGHT_ON`, `POSITION` — без охраны, багажника, сигнала |
+
+`BOOT_CLOSE` отсутствует в API у всех проверенных блоков: багажник только открывается.
 
 ## Статусы (пример)
 

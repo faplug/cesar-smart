@@ -1,6 +1,7 @@
 import argparse
 import base64
 import getpass
+import importlib.util
 import json
 import os
 import sys
@@ -16,6 +17,24 @@ AUTH = "https://tw-sso-authorization-server.csat.ru/tw-sso-authorization-server/
 HERE = Path(__file__).resolve().parent
 TOKENS = HERE / "cesar_tokens.json"
 UNITS = HERE / "cesar_units.json"
+
+
+def _load_const():
+    """Загрузить const.py напрямую: пакет тянет homeassistant, а CLI должен работать без него."""
+    path = HERE.parent / "custom_components" / "cesar_smart" / "const.py"
+    try:
+        spec = importlib.util.spec_from_file_location("cesar_const", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except Exception:
+        return None
+
+
+_CONST = _load_const()
+COMMAND_TITLES: dict[str, str] = dict(_CONST.COMMAND_TITLES) if _CONST else {}
+KNOWN_COMMANDS = _CONST.KNOWN_COMMANDS if _CONST else frozenset()
+SETTINGS_CODES = _CONST.SETTINGS_CODES if _CONST else frozenset()
 
 HEADERS = {
     "Accept-Language": "ru-RU",
@@ -160,7 +179,35 @@ def state(unit):
 
 def available(unit):
     st, txt = api(f"unit/getUnitAvailableCommand?unitId={unit}")
-    print("HTTP", st, txt[:1200])
+    if st != 200:
+        print("HTTP", st, txt[:400])
+        return
+    try:
+        codes = set(json.loads(txt))
+    except ValueError:
+        print("HTTP", st, txt[:400])
+        return
+
+    commands = sorted(codes & set(KNOWN_COMMANDS))
+    settings = sorted(codes & set(SETTINGS_CODES))
+    unknown = sorted(codes - set(KNOWN_COMMANDS) - set(SETTINGS_CODES))
+    missing = sorted(set(KNOWN_COMMANDS) - codes)
+
+    print("Команды, объявленные сервером (можно отправлять):")
+    for code in commands:
+        print(f"  {code} — {COMMAND_TITLES.get(code, '')}")
+    if settings:
+        print("\nПараметры/настройки блока (это не команды):")
+        for code in settings:
+            print(f"  {code}")
+    if missing:
+        print("\nИзвестные коды, которые сервер НЕ объявил доступными:")
+        for code in missing:
+            print(f"  {code} — {COMMAND_TITLES.get(code, '')}")
+    if unknown:
+        print("\nНеизвестные коды:")
+        for code in unknown:
+            print(f"  {code}")
 
 
 def send(code: str, unit: str):

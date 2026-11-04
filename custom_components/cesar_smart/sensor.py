@@ -22,7 +22,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import DOMAIN, KNOWN_COMMANDS, SETTINGS_CODES
 from .coordinator import CesarCoordinator, CesarUnit
 from .entity import CesarEntity
 
@@ -150,6 +150,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     for unit_id in (coordinator.data or {}):
         for description in SENSORS:
             entities.append(CesarSensor(coordinator, unit_id, description))
+        entities.append(CesarAvailableCommandsSensor(coordinator, unit_id))
     async_add_entities(entities)
 
 
@@ -175,3 +176,32 @@ class CesarSensor(CesarEntity, SensorEntity):
         if unit_fn and self.unit:
             return unit_fn(self.unit)
         return self.entity_description.native_unit_of_measurement
+
+
+class CesarAvailableCommandsSensor(CesarEntity, SensorEntity):
+    """Диагностика: что блок объявил доступным, а что — нет."""
+
+    _attr_name = "Доступные команды"
+    _attr_icon = "mdi:format-list-checks"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: CesarCoordinator, unit_id: str) -> None:
+        super().__init__(coordinator, unit_id)
+        self._attr_unique_id = f"{unit_id}_available_commands"
+
+    @property
+    def native_value(self) -> int | None:
+        if not self.unit:
+            return None
+        return sum(1 for code in self.unit.available if code in KNOWN_COMMANDS)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, list[str]] | None:
+        if not self.unit:
+            return None
+        available = set(self.unit.available)
+        return {
+            "commands": sorted(code for code in available if code in KNOWN_COMMANDS),
+            "settings": sorted(code for code in available if code in SETTINGS_CODES),
+            "not_available": sorted(KNOWN_COMMANDS - available),
+        }

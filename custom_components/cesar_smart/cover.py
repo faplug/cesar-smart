@@ -7,14 +7,19 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import CMD_BOOT_OPEN
+from .const import CMD_BOOT_OPEN, supports
 from .coordinator import CesarCoordinator
 from .entity import CesarEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator: CesarCoordinator = entry.runtime_data
-    async_add_entities(CesarTrunk(coordinator, unit_id) for unit_id in (coordinator.data or {}))
+    entities = [
+        CesarTrunk(coordinator, unit_id)
+        for unit_id, unit in (coordinator.data or {}).items()
+        if supports(unit.available, CMD_BOOT_OPEN)
+    ]
+    async_add_entities(entities)
 
 
 class CesarTrunk(CesarEntity, CoverEntity):
