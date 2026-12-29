@@ -7,6 +7,7 @@
   "documentation": "https://github.com/faplug/cesar-smart#readme",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
+  "categories": ["security_safety.alarm_systems", "vehicles_transport.cars_evs"],
   "issue_tracker": "https://github.com/faplug/cesar-smart/issues",
   "loggers": ["custom_components.cesar_smart"],
   "requirements": [],
