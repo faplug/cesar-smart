@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.3 — 2026-12-29
+
+- Подготовка к публикации в каталоге Home Assistant Marketplace (HACS):
+  заполнены `codeowners` и `issue_tracker`, ссылка на документацию ведёт на README.
+- Указан регион `RU` в `hacs.json`.
+- Добавлены GitHub Actions для HACS Validation и Hassfest.
+
 ## 1.3.2 — 2026-10-25
 
 - Сущности создаются только для команд, которые объявил блок (`getUnitAvailableCommand`):
