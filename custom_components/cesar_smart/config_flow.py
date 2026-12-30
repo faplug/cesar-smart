@@ -10,6 +10,11 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 from homeassistant.helpers.storage import Store
 
 from .api import CesarApi, CesarAuthError, CesarConnectionError, CesarError, token_claims
@@ -58,6 +63,10 @@ class CesarConfigFlow(ConfigFlow, domain=DOMAIN):
             except (CesarError, CesarConnectionError):
                 errors["base"] = "cannot_connect"
             else:
+                claims = token_claims(api.access_token or "")
+                if uid := claims.get("user_name"):
+                    await self.async_set_unique_id(uid)
+                    self._abort_if_unique_id_mismatch(reason="wrong_account")
                 if not objects:
                     errors["base"] = "no_objects"
                 else:
@@ -82,7 +91,9 @@ class CesarConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema(
                 {
-                    vol.Required("refresh_token"): str,
+                    vol.Required("refresh_token"): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                     vol.Optional(
                         "device_id", default=entry.data.get("device_id") or ""
                     ): str,
@@ -115,7 +126,9 @@ class CesarConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required("client_id", default=self._client_id): str,
-                    vol.Required("client_secret", default=self._client_secret): str,
+                    vol.Required(
+                        "client_secret", default=self._client_secret
+                    ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
                 }
             ),
             errors=errors,
@@ -183,7 +196,9 @@ class CesarConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required("phone"): str,
-                    vol.Required("password"): str,
+                    vol.Required("password"): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                 }
             ),
             errors=errors,
@@ -231,7 +246,9 @@ class CesarConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="token",
             data_schema=vol.Schema(
                 {
-                    vol.Required("refresh_token"): str,
+                    vol.Required("refresh_token"): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                     vol.Optional("device_id"): str,
                 }
             ),

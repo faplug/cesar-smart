@@ -58,6 +58,7 @@ class CesarApi:
         self._token_updated = token_updated
         self._access_token: str | None = None
         self._expires_at = 0.0
+        self._refresh_lock = asyncio.Lock()
 
     @property
     def device_id(self) -> str | None:
@@ -102,6 +103,10 @@ class CesarApi:
             raise CesarConnectionError(str(err)) from err
 
     async def async_refresh(self) -> None:
+        async with self._refresh_lock:
+            await self._async_refresh_locked()
+
+    async def _async_refresh_locked(self) -> None:
         data = {"grant_type": "refresh_token", "refresh_token": self._refresh_token}
         if self._device_id:
             data["device_id"] = self._device_id
@@ -137,8 +142,11 @@ class CesarApi:
             self._token_updated(self._refresh_token, self._device_id)
 
     async def _ensure_token(self) -> None:
-        if not self._access_token or time.time() >= self._expires_at:
-            await self.async_refresh()
+        if self._access_token and time.time() < self._expires_at:
+            return
+        async with self._refresh_lock:
+            if not self._access_token or time.time() >= self._expires_at:
+                await self._async_refresh_locked()
 
     async def _request(self, method: str, path: str, payload: Any | None = None, retry: bool = True) -> Any:
         await self._ensure_token()

@@ -51,7 +51,8 @@
     },
     "abort": {
       "already_configured": "Аккаунт уже настроен",
-      "reauth_successful": "Повторный вход выполнен"
+      "reauth_successful": "Повторный вход выполнен",
+      "wrong_account": "Новый токен принадлежит другому аккаунту Cesar Smart"
     }
   }
 }

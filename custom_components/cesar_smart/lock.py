@@ -35,7 +35,12 @@ class CesarLock(CesarEntity, LockEntity):
         value = self.statuses.get("CAR_LOCK")
         if value is None:
             return None
-        return str(value).upper() != "OPEN"
+        value = str(value).upper()
+        if value == "CLOSED":
+            return True
+        if value == "OPEN":
+            return False
+        return None
 
     async def _send(self, code: str, delay: int = 8) -> None:
         await self.coordinator.api.send_command(self._unit_id, code)
