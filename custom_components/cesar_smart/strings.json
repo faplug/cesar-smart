@@ -33,6 +33,14 @@
           "refresh_token": "Refresh-токен",
           "device_id": "Device ID (необязательно)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Повторный вход в Cesar Smart",
+        "description": "Refresh-токен истёк или отклонён сервисом Cesar. Вставьте новый refresh-токен из приложения Cesar Smart.",
+        "data": {
+          "refresh_token": "Refresh-токен",
+          "device_id": "Device ID (необязательно)"
+        }
       }
     },
     "error": {
@@ -42,7 +50,8 @@
       "keys_required": "Заполните оба поля: client_id и client_secret"
     },
     "abort": {
-      "already_configured": "Аккаунт уже настроен"
+      "already_configured": "Аккаунт уже настроен",
+      "reauth_successful": "Повторный вход выполнен"
     }
   }
 }

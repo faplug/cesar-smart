@@ -33,6 +33,14 @@
           "refresh_token": "Refresh token",
           "device_id": "Device ID (optional)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Cesar Smart",
+        "description": "The refresh token was rejected by the Cesar service. Paste a new refresh token from the Cesar Smart app.",
+        "data": {
+          "refresh_token": "Refresh token",
+          "device_id": "Device ID (optional)"
+        }
       }
     },
     "error": {
@@ -42,7 +50,8 @@
       "keys_required": "Fill in both client_id and client_secret"
     },
     "abort": {
-      "already_configured": "Account is already configured"
+      "already_configured": "Account is already configured",
+      "reauth_successful": "Re-authentication was successful"
     }
   }
 }

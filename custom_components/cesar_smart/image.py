@@ -39,6 +39,10 @@ class CesarCarImage(ImageEntity):
         return build_device_info((self.coordinator.data or {}).get(self._unit_id), self._unit_id)
 
     async def async_image(self) -> bytes | None:
-        if not CAR_IMAGE.is_file():
-            return None
-        return CAR_IMAGE.read_bytes()
+        return await self.hass.async_add_executor_job(_read_car_image)
+
+
+def _read_car_image() -> bytes | None:
+    if not CAR_IMAGE.is_file():
+        return None
+    return CAR_IMAGE.read_bytes()

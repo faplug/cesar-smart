@@ -3,12 +3,14 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 
 from .api import CesarApi, CesarAuthError, CesarConnectionError, CesarError, token_claims
 from .const import CLIENT_ID, CLIENT_SECRET, DOMAIN
@@ -28,6 +30,66 @@ class CesarConfigFlow(ConfigFlow, domain=DOMAIN):
         if not self._client_id or not self._client_secret:
             return await self.async_step_keys()
         return self._show_menu()
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Handle reauthentication after a rejected refresh token."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Update the stored refresh token after reauthentication."""
+        errors: dict[str, str] = {}
+        entry = self._get_reauth_entry()
+        if user_input is not None:
+            token = user_input["refresh_token"].strip()
+            device_id = (user_input.get("device_id") or "").strip() or None
+            client_id = entry.data.get("client_id") or CLIENT_ID
+            client_secret = entry.data.get("client_secret") or CLIENT_SECRET
+            session = async_get_clientsession(self.hass)
+            api = CesarApi(session, token, device_id, client_id, client_secret)
+            try:
+                await api.async_refresh()
+                objects = await api.get_objects()
+            except CesarAuthError:
+                errors["base"] = "invalid_auth"
+            except (CesarError, CesarConnectionError):
+                errors["base"] = "cannot_connect"
+            else:
+                if not objects:
+                    errors["base"] = "no_objects"
+                else:
+                    store: Store[dict] = Store(
+                        self.hass, 1, f"{DOMAIN}.{entry.entry_id}"
+                    )
+                    await store.async_save(
+                        {
+                            "refresh_token": api.refresh_token,
+                            "device_id": api.device_id,
+                        }
+                    )
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        data_updates={
+                            "refresh_token": api.refresh_token,
+                            "device_id": api.device_id,
+                        },
+                    )
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("refresh_token"): str,
+                    vol.Optional(
+                        "device_id", default=entry.data.get("device_id") or ""
+                    ): str,
+                }
+            ),
+            errors=errors,
+        )
 
     def _show_menu(self) -> ConfigFlowResult:
         return self.async_show_menu(
